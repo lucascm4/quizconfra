@@ -192,6 +192,7 @@ h3{font-size:19px;color:var(--ouro)}
 .av.gg{width:130px;height:130px;font-size:48px;border:4px solid var(--perigo);margin:10px auto;display:grid}
 .av.p{width:28px;height:28px;font-size:13px}
 .rank li.sou .av{border-color:#000}
+.nome .av{width:64px;height:64px;font-size:26px;border:3px solid #000;margin:0 auto 8px;display:grid}
 </style>
 </head>
 <body>
@@ -237,7 +238,7 @@ const papel=()=>S.eu&&S.eu.papel;
 const agora=()=>Date.now()+S.off;
 
 /* ---------------- entrada ---------------- */
-async function carregaLista(){try{S.lista=await rpc("confra_lista");S.erro=null}catch(e){S.erro=e.message}S.carregando=false}
+async function carregaLista(){try{S.lista=await rpc("confra_lista");S.erro=null}catch(e){S.erro=e.message}if(!S.avPub){try{S.av={...(await rpc("confra_avatares_pub")||{}),...(S.av||{})};S.avPub=true}catch(e){}}S.carregando=false}
 
 function telaEntrada(){
   const app=$("#app");
@@ -272,7 +273,7 @@ function telaEntrada(){
       <h1>Quem é você?</h1>
       <p class="sub">Toque no seu nome. Na primeira vez você cria um PIN de 4 números.</p>
       ${S.erro?`<div class="erro">${esc(S.erro)}</div>`:""}
-      <div class="nomes">${S.lista.map(j=>`<button class="nome ${j.tem_pin?"":"novo"}" data-id="${j.id}">${esc(j.nome)}<small>${j.papel==="admin"?"administrador · ":j.papel==="host"?"comanda o quiz · ":""}${j.tem_pin?"já entrou":"primeiro acesso"}</small></button>`).join("")}</div>
+      <div class="nomes">${S.lista.map(j=>`<button class="nome ${j.tem_pin?"":"novo"}" data-id="${j.id}">${avatar(j.id)}${esc(j.nome)}<small>${j.papel==="admin"?"administrador · ":j.papel==="host"?"comanda o quiz · ":""}${j.tem_pin?"já entrou":"primeiro acesso"}</small></button>`).join("")}</div>
       ${S.lista.length<=1&&!S.erro?`<p class="dica">Só o administrador está na lista por enquanto. Ele entra primeiro e cadastra o resto da turma.</p>`:""}
     </div>
     <div class="rodape">Confra 2026 · que vença o menos pior</div>`;
