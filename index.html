@@ -193,6 +193,20 @@ h3{font-size:19px;color:var(--ouro)}
 .av.p{width:28px;height:28px;font-size:13px}
 .rank li.sou .av{border-color:#000}
 .nome .av{width:64px;height:64px;font-size:26px;border:3px solid #000;margin:0 auto 8px;display:grid}
+
+.av.m{width:58px;height:58px;font-size:24px;border-width:3px}
+.av.v{width:34px;height:34px;font-size:14px;margin:0 -6px 0 0;box-shadow:0 0 0 2px var(--papel)}
+.votos{display:flex;flex-wrap:wrap;gap:4px 0;margin-top:8px;padding-right:6px}
+.caras{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.telao-ops .op{align-items:flex-start;min-height:96px}
+.telao-ops .tx{display:flex;flex-direction:column}
+.big{font-size:clamp(30px,4.2vw,54px)!important}
+.enunciado.big{line-height:1.1}
+.telao-bar{justify-content:space-between}
+.prog{display:block;height:10px;background:#000;border:1px solid #000;width:100%}
+.prog i{display:block;height:100%;background:var(--amarelo)}
+.rank li.sou .prog i{background:#000}
+@media (min-width:900px){.slide .enunciado{font-size:44px}}
 </style>
 </head>
 <body>
@@ -211,9 +225,9 @@ h3{font-size:19px;color:var(--ouro)}
 "use strict";
 const SB={u:"https://ekigrttiteyxsxkeibih.supabase.co",k:"sb_publishable_dOIgruPeei5v5I6dpr7phw_72jrOjSk"};
 const LETRAS=["A","B","C","D"];
-const ACERTO=["Até relógio parado acerta duas vezes por dia.","Sorte. Pura sorte. Todo mundo anotou.","Acertou. Ninguém vai lembrar disso amanhã.","Tá se achando, né? Aproveita que dura pouco."];
+const _ACERTO=["Até relógio parado acerta duas vezes por dia.","Sorte. Pura sorte. Todo mundo anotou.","Acertou. Ninguém vai lembrar disso amanhã.","Tá se achando, né? Aproveita que dura pouco."];
 const ERRO=["Errou com convicção. Admirável.","Todo mundo viu. Todo mundo.","A mesa inteira está rindo de você.","Que fase. Que vergonha. Que delícia."];
-const CALADO=["Nem respondeu. Covarde.","Ficou olhando a tela igual a um poste.","Sumiu na hora H. Clássico."];
+const _CALADO=["Nem respondeu. Covarde.","Ficou olhando a tela igual a um poste.","Sumiu na hora H. Clássico."];
 
 const S={eu:ler("confra.eu"),lista:[],est:null,off:0,rtt:9e9,aba:null,perg:[],ed:null,carregando:true,erro:null,
   pinTela:null,chave:"",ultFase:null,local:null,frase:{},confirma:null};
@@ -282,21 +296,21 @@ function telaEntrada(){
 
 /* ---------------- cabeçalho e abas ---------------- */
 function abasDoPapel(){
-  if(papel()==="admin")return [["comando","Comando"],["perguntas","Perguntas"],["jogo","Telão"],["pessoas","Pessoas"],["fotos","Fotos"]];
-  if(papel()==="host")return [["comando","Comando"],["perguntas","Perguntas"],["jogo","Telão"],["fotos","Fotos"]];
+  if(papel()==="admin")return [["comando","Comando"],["perguntas","Perguntas"],["telao","Telão"],["pessoas","Pessoas"],["fotos","Fotos"]];
+  if(papel()==="host")return [["comando","Comando"],["perguntas","Perguntas"],["telao","Telão"],["fotos","Fotos"]];
   return [];
 }
 function topo(){
   const e=$("#eu"),n=$("#abas");
   if(!S.eu){e.innerHTML="";n.hidden=true;return}
   e.innerHTML=`${S.av&&S.av[S.eu.id]?avatar(S.eu.id,"p"):""}<span class="nm">${esc(S.eu.nome)}</span><button class="sair" id="sair">Sair</button>`;
-  $("#sair").onclick=()=>{S.fotos=[];lados();S.eu=null;grava("confra.eu",null);S.est=null;S.chave="";carregaLista().then(render);render()};
+  $("#sair").onclick=()=>{S.vez=null;S.tel=null;S.fotos=[];lados();S.eu=null;grava("confra.eu",null);S.est=null;S.chave="";carregaLista().then(render);render()};
   const ab=abasDoPapel();
   if(!ab.length){n.hidden=true;S.aba="jogo";return}
   if(!S.aba||!ab.some(a=>a[0]===S.aba))S.aba=ab[0][0];
   n.hidden=false;
   n.innerHTML=ab.map(([k,t])=>`<button data-k="${k}" aria-pressed="${S.aba===k}">${t}</button>`).join("");
-  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{S.aba=b.dataset.k;S.chave="";S.ed=null;render();if(S.aba==="fotos")carregaFotos().then(()=>S.aba==="fotos"&&telaFotos());if(S.aba==="perguntas")carregaPerguntas();if(S.aba==="pessoas")carregaLista().then(render)});
+  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{S.aba=b.dataset.k;S.chave="";S.ed=null;render();if(S.aba==="fotos")carregaFotos().then(()=>S.aba==="fotos"&&telaFotos());if(S.aba==="perguntas")carregaPerguntas();if(S.aba==="telao"){S.tel=null;telaTelao()}if(S.aba==="pessoas")carregaLista().then(render)});
 }
 
 function render(){
@@ -304,6 +318,7 @@ function render(){
   if(!S.eu)return telaEntrada();
   if(S.aba==="jogo")return telaJogo(true);
   if(S.aba==="comando")return telaComando(true);
+  if(S.aba==="telao")return telaTelao();
   if(S.aba==="perguntas")return telaPerguntas();
   if(S.aba==="pessoas")return telaPessoas();
   if(S.aba==="fotos")return telaFotos();
@@ -317,139 +332,177 @@ function rankHtml(rk,lim){
   return h+`</ol>`;
 }
 function linhaRank(r){
-  const d=r.pos_antes-r.pos;
-  const dl=r.ultima>0?`<span class="dl sobe">+${r.ultima}</span>`:`<span class="dl"></span>`;
-  const seta=d>0?`<span class="sobe">▲${d}</span>`:d<0?`<span class="desce">▼${-d}</span>`:"";
-  return `<li class="${S.eu&&r.id===S.eu.id?"sou":""}"><span class="pos">${r.pos}º</span>${avatar(r.id)}<span class="nm">${esc(r.nome)} ${seta}</span>${dl}<span class="pt num">${r.pontos}</span></li>`;
+  return `<li class="${S.eu&&r.id===S.eu.id?"sou":""}"><span class="pos">${r.pos}º</span>${avatar(r.id)}<span class="nm">${esc(r.nome)}</span><span class="dl">${r.acertos} ✓</span><span class="pt num">${r.pontos}</span></li>`;
+}
+function podioHtml(r){
+  const [a,b,c]=r,ult=r.length>3?r[r.length-1]:null;
+  const deg=(x,cl,md)=>x?`<div class="degrau ${cl}"><div class="md">${md}</div>${avatar(x.id,"g")}<div class="nm">${esc(x.nome)}</div><div class="pt num">${x.pontos} pts</div></div>`:"<div></div>";
+  return `<div class="card"><h3>Fim de jogo</h3><h1>Campeão da confra</h1>
+      <div class="podio">${deg(b,"d2","🥈")}${deg(a,"d1","🏆")}${deg(c,"d3","🥉")}</div></div>
+      ${ult?`<div class="card veredito ruim"><h3>Lanterna oficial</h3>${avatar(ult.id,"gg")}<div class="pts">${esc(ult.nome)}</div><p>Vai ouvir sobre isso o ano inteiro de 2027.</p></div>`:""}`;
 }
 
-/* ---------------- tela do jogo (jogador e telão) ---------------- */
-function situacao(){
-  const e=S.est;if(!e)return "carregando";
-  const q=e.pergunta;
-  if(e.fase==="fim")return "fim";
-  if(e.fase==="placar")return "placar";
-  if(e.fase==="pergunta"&&q){
-    if(q.revelada)return "revelada";
-    const t=agora();
-    if(t<Date.parse(q.inicio))return "prepara";
-    return "aberta";
-  }
-  return "lobby";
+/* ---------------- tela do jogador ---------------- */
+function situacao(){const e=S.est;return e?e.fase:"carregando"}
+function salaHtml(e){
+  const s=e.sala||[],tot=e.total_perguntas||0;
+  return `<ol class="rank">${s.map(j=>`<li class="${S.eu&&j.id===S.eu.id?"sou":""}">${avatar(j.id)}<span class="nm">${esc(j.nome)}</span>${e.fase==="lobby"?"":`<span class="dl">${j.feitas>=tot&&tot?"terminou ✓":j.feitas+"/"+tot}</span>`}</li>`).join("")}</ol>`;
 }
 function telaJogo(forca){
-  const e=S.est,sit=situacao(),q=e&&e.pergunta,m=e&&e.minha;
-  const minhaOp=m?m.opcao:(S.local&&q&&S.local.q===q.id?S.local.op:null);
-  const chave=[sit,q&&q.id,minhaOp,q&&q.respondidas,JSON.stringify(e&&e.ranking),e&&e.jogadores].join("|");
+  const e=S.est,sit=situacao(),v=S.vez,app=$("#app");
+  const q=v&&v.pergunta;
+  const chave=["jog",sit,q&&q.id,v&&v.terminou,S.enviando,JSON.stringify(e&&e.sala),JSON.stringify(e&&e.ranking)].join("|");
   if(!forca&&chave===S.chave)return atualizaRelogio();
   S.chave=chave;
-  const app=$("#app");
-  const telao=papel()!=="jogador";
   if(sit==="carregando"){app.innerHTML=`<div class="card espera"><div class="ic">⏳</div><h2>Conectando…</h2></div>`;return}
   if(sit==="lobby"){
     app.innerHTML=`<div class="card espera"><div class="ic">🎤</div><h1>A confra vai começar</h1>
-      <p class="sub">O Tim está afiando as perguntas. Quem errar vai ser humilhado em público.</p>${muralHtml(6)}</div>${filmeHtml()}
-      <div class="card"><h3>Na sala (${e.jogadores})</h3>${rankHtml(e.ranking)}</div><div class="rodape">Confra 2026 · que vença o menos pior</div>`;return}
-  if(sit==="prepara"){
-    app.innerHTML=`<div class="faixa">Pergunta ${e.numero} de ${e.total_perguntas}</div><div class="card espera"><h2>Prepara o dedo</h2><div class="grande num" id="contagem">3</div><p class="sub">Quanto mais rápido acertar, mais ponto.</p></div>`;
+      <p class="sub">Quando o Tim der a largada, as perguntas aparecem aqui, cada um numa ordem diferente. Responda no seu ritmo: quanto mais rápido acertar, mais ponto. Ninguém sabe se acertou até o telão.</p>${muralHtml(6)}</div>${filmeHtml()}
+      <div class="card"><h3>Na sala (${(e.sala||[]).length})</h3>${salaHtml(e)}</div><div class="rodape">Confra 2026 · que vença o menos pior</div>`;return}
+  if(sit==="jogando"&&q&&!(v&&v.terminou)){
+    app.innerHTML=`<div class="card"><div class="placa"><span>Pergunta ${v.feitas+1} de ${v.total}</span><span class="relogio num" id="relogio"></span></div>
+      <div class="barra" id="barra"><i></i></div><div class="enunciado">${esc(q.texto)}</div></div>
+      <div class="opcoes">${q.opcoes.map((o,i)=>`<button class="op op${i} ${S.enviando!=null&&S.enviando!==i?"apaga":""}" data-i="${i}" ${S.enviando!=null?"disabled":""}><span class="lt">${LETRAS[i]}</span><span class="tx">${esc(o)}</span></button>`).join("")}</div>
+      <div class="mini" style="text-align:center;color:#000;font-weight:700">Sem volta: tocou, valeu.</div>`;
+    if(S.enviando==null)app.querySelectorAll(".op").forEach(b=>b.onclick=()=>responder(q.id,+b.dataset.i));
     return atualizaRelogio();
   }
-  const cab=`<div class="card"><div class="placa"><span>Pergunta ${e.numero}/${e.total_perguntas}</span><span class="relogio num" id="relogio"></span></div>
-    <div class="barra" id="barra"><i></i></div><div class="enunciado">${esc(q.texto)}</div>
-    <div class="mini">${q.respondidas} de ${e.jogadores} responderam</div></div>`;
-  if(sit==="aberta"){
-    const travado=minhaOp!=null||telao;
-    app.innerHTML=cab+`<div class="opcoes">${q.opcoes.map((o,i)=>`<button class="op op${i} ${minhaOp!=null&&minhaOp!==i?"apaga":""} ${minhaOp===i?"minha":""}" data-i="${i}" ${travado?"disabled":""}><span class="lt">${LETRAS[i]}</span><span class="tx">${esc(o)}</span></button>`).join("")}</div>
-      ${minhaOp!=null?`<div class="card espera"><div class="ic">🔒</div><h2>Travado. Agora é rezar.</h2></div>`:""}`;
-    if(!travado)app.querySelectorAll(".op").forEach(b=>b.onclick=()=>responder(q.id,+b.dataset.i));
-    return atualizaRelogio();
-  }
-  if(sit==="revelada"){
-    const tot=Math.max(1,q.contagem.reduce((a,b)=>a+b,0));
-    let ver="";
-    if(!telao){
-      if(m&&m.pontos>0)ver=`<div class="card veredito ok"><h2>Acertou</h2><div class="pts num">+${m.pontos}</div><p>${esc(sorteia(ACERTO,"a"+q.id))}</p></div>`;
-      else if(m)ver=`<div class="card veredito ruim"><h2>Errou</h2><div class="pts">0</div><p>${esc(sorteia(ERRO,"e"+q.id))}</p></div>`;
-      else ver=`<div class="card veredito ruim"><h2>Tempo esgotado</h2><div class="pts">0</div><p>${esc(sorteia(CALADO,"c"+q.id))}</p></div>`;
-    }
-    app.innerHTML=`<div class="card"><div class="placa"><span>Pergunta ${e.numero}/${e.total_perguntas}</span><span class="ao-vivo">Resposta</span></div><div class="enunciado">${esc(q.texto)}</div></div>
-      <div class="opcoes">${q.opcoes.map((o,i)=>`<button class="op op${i} ${i===q.correta?"certa":"apaga"} ${m&&m.opcao===i?"minha":""}" disabled><span class="lt">${LETRAS[i]}</span><span class="tx">${esc(o)}</span><span class="qt num">${q.contagem[i]}</span><span class="bar" style="width:${Math.round(100*q.contagem[i]/tot)}%"></span></button>`).join("")}</div>
-      ${ver}<div class="card"><h3>Classificação</h3>${rankHtml(e.ranking,telao?10:5)}</div>`;
-    return;
-  }
-  if(sit==="placar"){
-    app.innerHTML=`<div class="faixa">Placar depois de ${e.usadas} pergunta${e.usadas===1?"":"s"}</div><div class="card"><h1>Classificação</h1>${rankHtml(e.ranking)}</div>${filmeHtml()}<div class="rodape">Confra 2026 · que vença o menos pior</div>`;return}
-  if(sit==="fim"){
-    const r=e.ranking,[a,b,c]=r,ult=r.length>3?r[r.length-1]:null;
-    const deg=(x,cl,md)=>x?`<div class="degrau ${cl}"><div class="md">${md}</div>${avatar(x.id,"g")}<div class="nm">${esc(x.nome)}</div><div class="pt num">${x.pontos} pts</div></div>`:"<div></div>";
-    app.innerHTML=`<div class="card"><h3>Fim de jogo</h3><h1>Campeão da confra</h1>
-      <div class="podio">${deg(b,"d2","🥈")}${deg(a,"d1","🏆")}${deg(c,"d3","🥉")}</div></div>
-      ${ult?`<div class="card veredito ruim"><h3>Lanterna oficial</h3>${avatar(ult.id,"gg")}<div class="pts">${esc(ult.nome)}</div><p>Vai ouvir sobre isso o ano inteiro de 2027.</p></div>`:""}
-      ${filmeHtml()}<div class="card"><h3>Classificação final</h3>${rankHtml(r)}</div><div class="rodape">Confra 2026 · que vença o menos pior</div>`;
+  if(sit==="jogando"){
+    const s=e.sala||[],tot=e.total_perguntas||0,fim=s.filter(j=>tot&&j.feitas>=tot).length;
+    app.innerHTML=`<div class="card espera"><div class="ic">🔒</div><h1>${v&&v.terminou?"Você terminou":"Carregando a próxima…"}</h1>
+      <p class="sub">${v&&v.terminou?`Suas respostas estão trancadas. Só o telão vai dizer quem passou vergonha. ${fim} de ${s.length} já terminaram.`:""}</p>${v&&v.terminou?muralHtml(3):""}</div>
+      ${v&&v.terminou?filmeHtml():""}<div class="card"><h3>Quem já terminou</h3>${salaHtml(e)}</div>`;return}
+  if(sit==="encerrado"){
+    app.innerHTML=`<div class="card espera"><div class="ic">📺</div><h1>Respostas encerradas</h1><p class="sub">Agora é com o telão. Olha pra TV.</p>${muralHtml(6)}</div>${filmeHtml()}`;return}
+  if(sit==="resultado"){
+    const r=e.ranking||[];
+    app.innerHTML=podioHtml(r)+filmeHtml()+`<div class="card"><h3>Classificação final</h3>${rankHtml(r)}</div><div class="rodape">Confra 2026 · que vença o menos pior</div>`;
   }
 }
 function atualizaRelogio(){
-  const e=S.est,q=e&&e.pergunta;if(!q)return;
-  const t=agora(),ini=Date.parse(q.inicio),fim=Date.parse(q.fim);
-  const c=$("#contagem");if(c){const s=Math.max(1,Math.ceil((ini-t)/1000));c.textContent=s;if(t>=ini){S.chave="";telaAtual()}}
-  const r=$("#relogio"),b=$("#barra");
-  if(r&&!q.revelada){
-    const rest=Math.max(0,fim-t);r.textContent=Math.ceil(rest/1000);
-    if(b){b.querySelector("i").style.width=(100*rest/(q.tempo*1000)).toFixed(1)+"%";b.classList.toggle("fim",rest<5000)}
-    if(rest<=0&&!S.forcou){S.forcou=true;setTimeout(()=>{S.forcou=false;tick()},300)}
-  }
+  const v=S.vez,q=v&&v.pergunta;if(!q||S.aba!=="jogo")return;
+  const r=$("#relogio"),b=$("#barra");if(!r)return;
+  const rest=Date.parse(q.aberta_em)+q.tempo*1000-agora();
+  r.textContent=Math.max(0,Math.ceil(rest/1000));
+  if(b){b.querySelector("i").style.width=Math.max(0,100*rest/(q.tempo*1000)).toFixed(1)+"%";b.classList.toggle("fim",rest<5000)}
+  if(rest<-2300&&S.enviando==null)pedeVez(true);
+}
+let pedindo=false,ultPedido=0;
+async function pedeVez(forcar){
+  if(!S.eu||papel()!=="jogador"||pedindo)return;
+  if(!forcar&&Date.now()-ultPedido<4000)return;
+  if(forcar&&Date.now()-ultPedido<900)return;
+  pedindo=true;ultPedido=Date.now();
+  try{const v=await rpc("confra_minha_vez",eu());S.vez=v;S.chave="";telaAtual()}
+  catch(e){console.warn(e)}finally{pedindo=false}
 }
 async function responder(qid,i){
-  S.local={q:qid,op:i};S.chave="";telaAtual();
-  try{await rpc("confra_responder",{...eu(),p_opcao:i});tick()}
-  catch(e){S.local=null;S.chave="";toast(e.message);telaAtual()}
+  S.enviando=i;S.chave="";telaAtual();
+  try{await rpc("confra_responder",{...eu(),p_pid:qid,p_opcao:i})}catch(e){toast(e.message)}
+  await new Promise(r=>setTimeout(r,350));
+  S.enviando=null;ultPedido=0;await pedeVez(true);
 }
 
-/* ---------------- comando (Pedro / admin) ---------------- */
+/* ---------------- comando (Tim) ---------------- */
 function confirmaBtn(id,acao){
   const b=$(id);if(!b)return;
   b.onclick=()=>{if(S.confirma===id){S.confirma=null;acao()}else{S.confirma=id;const t=b.textContent;b.textContent="Toque de novo para confirmar";setTimeout(()=>{if(S.confirma===id){S.confirma=null;b.textContent=t}},3000)}};
 }
 function telaComando(forca){
-  const e=S.est;const app=$("#app");
+  const e=S.est,app=$("#app");
   if(!e){app.innerHTML=`<div class="card espera"><h2>Conectando…</h2></div>`;return}
-  const sit=situacao(),q=e.pergunta;
-  const chave=["cmd",sit,q&&q.id,q&&q.respondidas,JSON.stringify(q&&q.contagem),e.usadas,e.total_perguntas,e.jogadores].join("|");
-  if(!forca&&chave===S.chave)return atualizaRelogio();
+  const sit=e.fase,tot=e.total_perguntas,sala=e.sala||[],fim=sala.filter(j=>tot&&j.feitas>=tot).length;
+  const chave=["cmd",sit,tot,JSON.stringify(sala)].join("|");
+  if(!forca&&chave===S.chave)return;
   S.chave=chave;
-  const nomeSit={lobby:"Sala de espera",prepara:"Contagem para abrir",aberta:"Pergunta aberta",revelada:"Resposta na tela",placar:"Placar na tela",fim:"Fim de jogo"}[sit]||sit;
-  const restam=e.total_perguntas-e.usadas;
-  let atual="";
-  if(q&&(sit==="prepara"||sit==="aberta"||sit==="revelada")){
-    atual=`<div class="card"><div class="placa"><span>Pergunta ${e.numero}</span><span class="relogio num" id="relogio">${sit==="revelada"?"✓":""}</span></div>
-      ${sit!=="revelada"?`<div class="barra" id="barra"><i></i></div>`:""}
-      <div class="enunciado">${esc(q.texto)}</div><div class="mini">${q.respondidas} de ${e.jogadores} responderam</div>
-      <ol class="rank">${q.opcoes.map((o,i)=>`<li class="${i===q.correta?"sou":""}"><span class="pos">${LETRAS[i]}</span><span class="nm">${esc(o)}${i===q.correta?" ✓":""}</span><span class="pt num">${q.contagem?q.contagem[i]:0}</span></li>`).join("")}</ol></div>`;
-  }
-  app.innerHTML=`<div class="card"><div class="placa"><span>${nomeSit}</span>${sit==="aberta"?`<span class="ao-vivo">Ao vivo</span>`:""}</div>
-      <p class="sub">${e.usadas} de ${e.total_perguntas} perguntas usadas · ${e.jogadores} jogadores com PIN</p>
+  const nome={lobby:"Sala de espera",jogando:"Quiz rolando",encerrado:"Respostas encerradas",resultado:"Resultado nos celulares"}[sit]||sit;
+  const dica={lobby:"Quando todo mundo estiver na sala, comece. Cada um recebe as perguntas numa ordem diferente e responde no seu ritmo.",
+    jogando:"Acompanhe abaixo. Quando todos terminarem (ou cansar de esperar), encerre as respostas e vá para o Telão.",
+    encerrado:"Hora do show: abra a aba Telão e passe pergunta por pergunta. No fim, libere o resultado nos celulares.",
+    resultado:"Todo mundo está vendo o pódio no celular."}[sit]||"";
+  app.innerHTML=`<div class="card"><div class="placa"><span>${nome}</span>${sit==="jogando"?`<span class="ao-vivo">Ao vivo</span>`:""}</div>
+      <p class="sub">${tot} pergunta${tot===1?"":"s"} · ${sala.length} jogadores na sala${sit==="jogando"?` · ${fim} terminaram`:""}</p>
+      <p class="dica">${dica}</p>
       <div class="linha-btn" style="margin-top:14px">
-        <button class="btn" id="b-lancar" ${restam<=0||sit==="aberta"||sit==="prepara"?"disabled":""}>▶ ${e.usadas?"Próxima pergunta":"Começar o quiz"}</button>
-        ${sit==="aberta"||sit==="prepara"?`<button class="btn sec" id="b-encerra">⏹ Encerrar tempo</button>`:""}
-        <button class="btn sec" id="b-placar" ${sit==="aberta"||sit==="prepara"?"disabled":""}>🏆 Mostrar placar</button>
-        <button class="btn esc" id="b-fim" ${sit==="aberta"||sit==="prepara"?"disabled":""}>🏁 Fim de jogo</button>
+        ${sit==="lobby"?`<button class="btn" id="b-comecar" ${tot?"":"disabled"}>▶ Começar o quiz</button>`:""}
+        ${sit==="jogando"?`<button class="btn" id="b-encerrar">⏹ Encerrar respostas</button>`:""}
+        ${sit==="encerrado"?`<button class="btn" id="b-telao">📺 Abrir o telão</button><button class="btn sec" id="b-result">🏆 Mostrar resultado nos celulares</button><button class="btn esc" id="b-reabrir">Reabrir respostas</button>`:""}
+        ${sit==="resultado"?`<button class="btn sec" id="b-telao">📺 Abrir o telão</button>`:""}
       </div>
-      ${restam<=0&&e.total_perguntas?`<p class="dica">Acabaram as perguntas. Mostre o placar ou feche o jogo.</p>`:""}
-      ${!e.total_perguntas?`<p class="dica">Nenhuma pergunta cadastrada. Vá na aba Perguntas.</p>`:""}
+      ${!tot?`<p class="dica">Nenhuma pergunta cadastrada. Vá na aba Perguntas.</p>`:""}
     </div>
-    ${atual}
-    <div class="card"><h3>Classificação</h3>${rankHtml(e.ranking)}</div>
-    <div class="card"><h3>Zona de perigo</h3><p class="sub">Apaga todas as respostas e pontos e volta todas as perguntas para "não usada". As perguntas continuam salvas.</p>
-      <div class="linha-btn" style="margin-top:12px"><button class="btn perigo" id="b-zerar">↺ Zerar o jogo</button><button class="btn esc" id="b-lobby">Voltar para a sala</button></div></div>`;
+    <div class="card"><h3>Progresso da turma</h3><ol class="rank">${sala.map(j=>`<li>${avatar(j.id)}<span class="nm">${esc(j.nome)}</span>
+      <span class="dl" style="min-width:90px"><span class="prog"><i style="width:${tot?Math.round(100*j.feitas/tot):0}%"></i></span></span><span class="pt num" style="font-size:18px">${j.feitas}/${tot}</span></li>`).join("")||`<li><span class="nm">Ninguém entrou ainda.</span></li>`}</ol></div>
+    <div class="card"><h3>Zona de perigo</h3><p class="sub">Zerar apaga todas as respostas e volta para a sala. As perguntas continuam salvas.</p>
+      <div class="linha-btn" style="margin-top:12px"><button class="btn perigo" id="b-zerar">↺ Zerar o jogo</button>${sit!=="lobby"?`<button class="btn esc" id="b-lobby">Voltar para a sala</button>`:""}</div></div>`;
   const acao=(fn,body)=>async()=>{try{await rpc(fn,{...eu(),...(body||{})});S.chave="";await tick()}catch(err){toast(err.message)}};
-  $("#b-lancar").onclick=acao("confra_lancar",{p_pid:null});
-  if($("#b-encerra"))$("#b-encerra").onclick=acao("confra_encerrar_tempo");
-  $("#b-placar").onclick=acao("confra_fase",{p_fase:"placar"});
-  confirmaBtn("#b-fim",acao("confra_fase",{p_fase:"fim"}));
+  if($("#b-comecar"))confirmaBtn("#b-comecar",acao("confra_comecar"));
+  if($("#b-encerrar"))confirmaBtn("#b-encerrar",acao("confra_fase",{p_fase:"encerrado"}));
+  if($("#b-result"))confirmaBtn("#b-result",acao("confra_fase",{p_fase:"resultado"}));
+  if($("#b-reabrir"))$("#b-reabrir").onclick=acao("confra_fase",{p_fase:"jogando"});
+  if($("#b-telao"))$("#b-telao").onclick=()=>{S.aba="telao";S.slide=0;S.revela=false;render()};
   confirmaBtn("#b-zerar",acao("confra_zerar"));
-  $("#b-lobby").onclick=acao("confra_fase",{p_fase:"lobby"});
-  atualizaRelogio();
+  if($("#b-lobby"))confirmaBtn("#b-lobby",acao("confra_fase",{p_fase:"lobby"}));
 }
+
+/* ---------------- telão (slideshow) ---------------- */
+async function carregaTelao(){try{S.tel=await rpc("confra_telao",eu())}catch(e){toast(e.message)}if(S.aba==="telao")telaTelao()}
+function nomeJ(id){const j=S.tel&&S.tel.jogadores.find(x=>x.id===id);return j?j.nome:"?"}
+function telaTelao(){
+  const app=$("#app"),T=S.tel;
+  if(!T){app.innerHTML=`<div class="card espera"><h2>Montando o telão…</h2></div>`;carregaTelao();return}
+  const P=T.perguntas,n=P.length,ult=n+1;
+  S.slide=Math.max(0,Math.min(S.slide||0,ult));
+  const s=S.slide;
+  let corpo="",botoes="";
+  if(s===0){
+    corpo=`<div class="card espera slide"><div class="ic">📺</div><h1 class="big">O Grande Quiz</h1>
+      <p class="sub" style="font-size:20px">${n} perguntas · ${T.jogadores.length} jogadores</p>
+      <div class="caras">${T.jogadores.map(j=>avatar(j.id,"m")).join("")}</div></div>`;
+    botoes=`<button class="btn" id="t-prox">Começar ▶</button>`;
+  }else if(s<=n){
+    const q=P[s-1],rv=S.revela,quem=new Map(T.jogadores.map(j=>[j.id,null]));
+    q.respostas.forEach(r=>quem.set(r.j,r));
+    const porOp=q.opcoes.map((_,i)=>q.respostas.filter(r=>r.o===i));
+    const nada=[...quem.entries()].filter(([id,r])=>!r||r.o<0).map(([id])=>id);
+    const acert=porOp[q.correta]||[];
+    const rap=rv&&acert.length?acert.reduce((a,b)=>a.ms<=b.ms?a:b):null;
+    corpo=`<div class="card slide"><div class="placa"><span>Pergunta ${s} de ${n}</span>${rv?`<span class="ao-vivo" style="background:var(--verde);color:#000">Resposta</span>`:""}</div>
+      <div class="enunciado big">${esc(q.texto)}</div></div>
+      <div class="opcoes telao-ops">${q.opcoes.map((o,i)=>`<div class="op op${i} ${rv?(i===q.correta?"certa":"apaga"):""}">
+        <span class="lt">${LETRAS[i]}</span><span class="tx">${esc(o)}<span class="votos">${porOp[i].map(r=>avatar(r.j,"v")).join("")}</span></span><span class="qt num">${porOp[i].length}</span></div>`).join("")}</div>
+      ${nada.length?`<div class="card"><h3>Não responderam (${nada.length})</h3><div class="votos">${nada.map(id=>avatar(id,"v")).join("")}</div></div>`:""}
+      ${rv?`<div class="card veredito ${acert.length?"ok":"ruim"}"><h2>${acert.length?`${acert.length} ${acert.length===1?"acertou":"acertaram"}`:"Ninguém acertou"}</h2>${rap?`<p>Mais rápido: ${esc(nomeJ(rap.j))} em ${(rap.ms/1000).toFixed(1)}s (+${rap.pt})</p>`:`<p>${esc(rnd(ERRO))}</p>`}</div>`:""}`;
+    botoes=rv?`<button class="btn" id="t-prox">${s===n?"Ver o pódio 🏆":"Próxima ▶"}</button>`:`<button class="btn" id="t-rev">Revelar resposta</button>`;
+  }else{
+    const r=T.ranking||[];
+    corpo=podioHtml(r)+`<div class="card"><h3>Classificação final</h3>${rankHtml(r)}</div>`;
+    botoes="";
+  }
+  app.innerHTML=`<div class="telao-bar linha-btn"><button class="btn esc peq" id="t-ant" ${s===0?"disabled":""}>◀ Voltar</button>
+      <span class="mini" style="color:#000;font-weight:700;align-self:center">${s===0?"Capa":s<=n?`${s}/${n}`:"Pódio"}</span>
+      <button class="btn esc peq" id="t-atual">↻ Atualizar</button><button class="btn esc peq" id="t-tela">⛶ Tela cheia</button></div>
+    ${corpo}<div class="linha-btn" style="justify-content:center">${botoes}</div>
+    <p class="dica" style="text-align:center;color:#000">No computador: → avança, ← volta, espaço revela.</p>`;
+  const vai=d=>{S.slide=s+d;S.revela=false;telaTelao();window.scrollTo(0,0);if(S.slide===ult)festaPodio()};
+  $("#t-ant").onclick=()=>vai(-1);
+  if($("#t-prox"))$("#t-prox").onclick=()=>vai(1);
+  if($("#t-rev"))$("#t-rev").onclick=()=>{S.revela=true;telaTelao()};
+  $("#t-atual").onclick=()=>{S.tel=null;telaTelao()};
+  $("#t-tela").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+}
+function festaPodio(){
+  const r=(S.tel&&S.tel.ranking)||[],c=r[0],u=r.length>2?r[r.length-1]:null;
+  if(c&&S.av&&S.av[c.id])pula("Campeão: "+c.nome,400,S.av[c.id]);
+  pula(null,1700);
+  if(u&&S.av&&S.av[u.id])pula("Lanterna: "+u.nome,3000,S.av[u.id]);
+}
+document.addEventListener("keydown",ev=>{
+  if(S.aba!=="telao"||/INPUT|SELECT|TEXTAREA/.test((ev.target||{}).tagName||""))return;
+  const b=k=>{const x=$(k);if(x&&!x.disabled){ev.preventDefault();x.click()}};
+  if(ev.key==="ArrowRight"||ev.key===" ")($("#t-rev")?b("#t-rev"):b("#t-prox"));
+  if(ev.key==="ArrowLeft")b("#t-ant");
+});
 
 /* ---------------- perguntas ---------------- */
 async function carregaPerguntas(){try{S.perg=await rpc("confra_perguntas_lista",eu())}catch(e){toast(e.message)}if(S.aba==="perguntas")telaPerguntas()}
@@ -471,13 +524,12 @@ function telaPerguntas(){
     <div class="card"><h3>Perguntas (${S.perg.length})</h3>
       ${S.perg.length?"":`<p class="sub">Nenhuma ainda. Bora caprichar na maldade.</p>`}
       <ol class="lista">${S.perg.map((p,k)=>`<li>
-        <div class="t">${k+1}. ${esc(p.texto)} ${p.usada?`<span class="selo cz">usada</span>`:""}</div>
+        <div class="t">${k+1}. ${esc(p.texto)}</div>
         <div class="m">${p.opcoes.map((o,i)=>`${i===p.correta?"✓ ":""}${LETRAS[i]}) ${esc(o)}`).join(" · ")} · ${p.tempo}s</div>
         <div class="acoes">
           <button class="btn peq sec" data-a="sobe" data-id="${p.id}" ${k===0?"disabled":""} aria-label="Subir">↑</button>
           <button class="btn peq sec" data-a="desce" data-id="${p.id}" ${k===S.perg.length-1?"disabled":""} aria-label="Descer">↓</button>
           <button class="btn peq sec" data-a="edita" data-id="${p.id}">Editar</button>
-          <button class="btn peq" data-a="lanca" data-id="${p.id}">Lançar agora</button>
           <button class="btn peq perigo" data-a="apaga" data-id="${p.id}" id="ap${p.id}">Apagar</button>
         </div></li>`).join("")}</ol>
     </div>`;
@@ -502,7 +554,6 @@ function telaPerguntas(){
     const faz=async(fn,body)=>{try{await rpc(fn,{...eu(),...body});await carregaPerguntas()}catch(e){toast(e.message)}};
     if(a==="edita")b.onclick=()=>{S.ed={id:p.id,texto:p.texto,opcoes:[...p.opcoes,"","",""].slice(0,4),correta:p.correta,tempo:p.tempo};telaPerguntas();$("#form").scrollIntoView({behavior:"smooth"})};
     if(a==="sobe"||a==="desce")b.onclick=()=>faz("confra_pergunta_mover",{p_pid:p.id,p_dir:a==="sobe"?-1:1});
-    if(a==="lanca")b.onclick=async()=>{try{await rpc("confra_lancar",{...eu(),p_pid:p.id});S.aba=papel()==="admin"?"comando":"comando";S.chave="";await tick();render()}catch(e){toast(e.message)}};
     if(a==="apaga")confirmaBtn("#ap"+p.id,()=>faz("confra_pergunta_apagar",{p_pid:p.id}));
   });
 }
@@ -562,17 +613,16 @@ function pula(leg,atraso,img){
 }
 S.proxPulo=Date.now()+8000;S.ultSit=null;
 function cuidaPulos(){
-  if(!S.eu||!(S.aba==="jogo"))return;
-  const sit=situacao(),q=S.est&&S.est.pergunta,m=S.est&&S.est.minha;
+  if(!S.eu||S.aba!=="jogo")return;
+  const sit=situacao(),terminou=S.vez&&S.vez.terminou;
   if(sit!==S.ultSit){
-    if(sit==="revelada"&&papel()==="jogador"&&!(m&&m.pontos>0))pula(m?"Olha a cara de quem errou":"Prova do crime",600);
-    if(sit==="fim"){const rk=S.est.ranking||[],c=rk[0],u=rk.length>2?rk[rk.length-1]:null;
+    if(sit==="resultado"){const rk=S.est.ranking||[],c=rk[0],u=rk.length>2?rk[rk.length-1]:null;
       if(c&&S.av&&S.av[c.id])pula("Campeão: "+c.nome,300,S.av[c.id]);else pula("Campeões da vergonha",300);
       pula(null,1600);if(u&&S.av&&S.av[u.id])pula("Lanterna: "+u.nome,2900,S.av[u.id]);else pula(null,2900);pula("Até 2027",4200)}
-    if(sit==="revelada"&&S.est.ranking&&S.est.ranking[0]&&S.est.ranking[0].pontos>0&&S.av&&S.av[S.est.ranking[0].id]&&Math.random()<.35)pula("Quem manda: "+S.est.ranking[0].nome,2600,S.av[S.est.ranking[0].id]);
     S.ultSit=sit;
   }
-  if(["lobby","placar","revelada","fim"].includes(sit)&&Date.now()>S.proxPulo){pula();S.proxPulo=Date.now()+14000+Math.random()*16000}
+  const pode=sit==="lobby"||sit==="encerrado"||sit==="resultado"||(sit==="jogando"&&terminou);
+  if(pode&&Date.now()>S.proxPulo){pula();S.proxPulo=Date.now()+14000+Math.random()*16000}
 }
 setInterval(cuidaPulos,1000);
 
@@ -617,11 +667,12 @@ async function tick(){
     const rtt=t1-t0;if(rtt<S.rtt*1.5||rtt<400){S.off=Date.parse(e.agora)-(t0+t1)/2;S.rtt=Math.min(S.rtt,rtt)}
     if(e.papel==null){toast("Seu acesso mudou. Entre de novo.");S.eu=null;grava("confra.eu",null);await carregaLista();render();return}
     if(e.papel!==S.eu.papel){S.eu.papel=e.papel;grava("confra.eu",S.eu);S.aba=null;S.chave="";render()}
-    if(S.local&&(!e.pergunta||e.pergunta.id!==S.local.q||e.minha))S.local=null;
-    S.est=e;telaAtual();
+    S.est=e;
+    if(papel()==="jogador"){if(e.fase==="jogando"){if(!S.vez||S.vez.fase!=="jogando")pedeVez(true);else if(!S.vez.terminou&&!S.vez.pergunta)pedeVez();}else S.vez=null}
+    telaAtual();
   }catch(err){console.warn(err)}finally{rodando=false}
 }
-setInterval(()=>{const s=situacao();if(s==="aberta"||s==="prepara"||document.visibilityState==="visible")tick()},1000);
+setInterval(()=>{if(document.visibilityState==="visible")tick()},S.eu&&papel()==="jogador"?2000:1500);
 setInterval(()=>{if(S.eu)atualizaRelogio()},200);
 setInterval(()=>{if(!S.eu&&!S.pinTela)carregaLista().then(render)},6000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")tick()});
