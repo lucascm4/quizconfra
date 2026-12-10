@@ -281,7 +281,7 @@ function telaEntrada(){
 
 /* ---------------- cabeçalho e abas ---------------- */
 function abasDoPapel(){
-  if(papel()==="admin")return [["jogo","Jogo"],["pessoas","Pessoas"],["comando","Comando"],["perguntas","Perguntas"],["fotos","Fotos"]];
+  if(papel()==="admin")return [["comando","Comando"],["perguntas","Perguntas"],["jogo","Telão"],["pessoas","Pessoas"],["fotos","Fotos"]];
   if(papel()==="host")return [["comando","Comando"],["perguntas","Perguntas"],["jogo","Telão"],["fotos","Fotos"]];
   return [];
 }
@@ -343,11 +343,11 @@ function telaJogo(forca){
   if(!forca&&chave===S.chave)return atualizaRelogio();
   S.chave=chave;
   const app=$("#app");
-  const telao=papel()==="host";
+  const telao=papel()!=="jogador";
   if(sit==="carregando"){app.innerHTML=`<div class="card espera"><div class="ic">⏳</div><h2>Conectando…</h2></div>`;return}
   if(sit==="lobby"){
     app.innerHTML=`<div class="card espera"><div class="ic">🎤</div><h1>A confra vai começar</h1>
-      <p class="sub">O Pedro está afiando as perguntas. Quem errar vai ser humilhado em público.</p>${muralHtml(6)}</div>${filmeHtml()}
+      <p class="sub">O Tim está afiando as perguntas. Quem errar vai ser humilhado em público.</p>${muralHtml(6)}</div>${filmeHtml()}
       <div class="card"><h3>Na sala (${e.jogadores})</h3>${rankHtml(e.ranking)}</div><div class="rodape">Confra 2026 · que vença o menos pior</div>`;return}
   if(sit==="prepara"){
     app.innerHTML=`<div class="faixa">Pergunta ${e.numero} de ${e.total_perguntas}</div><div class="card espera"><h2>Prepara o dedo</h2><div class="grande num" id="contagem">3</div><p class="sub">Quanto mais rápido acertar, mais ponto.</p></div>`;
@@ -366,7 +366,7 @@ function telaJogo(forca){
   if(sit==="revelada"){
     const tot=Math.max(1,q.contagem.reduce((a,b)=>a+b,0));
     let ver="";
-    if(!telao&&papel()!=="host"){
+    if(!telao){
       if(m&&m.pontos>0)ver=`<div class="card veredito ok"><h2>Acertou</h2><div class="pts num">+${m.pontos}</div><p>${esc(sorteia(ACERTO,"a"+q.id))}</p></div>`;
       else if(m)ver=`<div class="card veredito ruim"><h2>Errou</h2><div class="pts">0</div><p>${esc(sorteia(ERRO,"e"+q.id))}</p></div>`;
       else ver=`<div class="card veredito ruim"><h2>Tempo esgotado</h2><div class="pts">0</div><p>${esc(sorteia(CALADO,"c"+q.id))}</p></div>`;
@@ -511,10 +511,10 @@ function telaPessoas(){
   const app=$("#app");
   const nomePapel={admin:"Administrador",host:"Comanda o quiz",jogador:"Jogador"};
   app.innerHTML=`<div class="card"><h3>Cadastrar alguém</h3>
-      <div class="grid2"><div class="campo"><label for="p-nome">Nome</label><input class="inp" id="p-nome" maxlength="30" placeholder="Ex.: Pedro"></div>
+      <div class="grid2"><div class="campo"><label for="p-nome">Nome</label><input class="inp" id="p-nome" maxlength="30" placeholder="Ex.: Fulano"></div>
       <div class="campo"><label for="p-papel">Papel</label><select class="inp" id="p-papel"><option value="jogador">Jogador</option><option value="host">Comanda o quiz</option><option value="admin">Administrador</option></select></div></div>
       <div class="linha-btn" style="margin-top:14px"><button class="btn" id="p-add">Adicionar</button></div>
-      <p class="dica">Depois mande o link do app no grupo. Cada um toca no próprio nome e cria o PIN. Quem comanda o quiz (o Pedro) cria as perguntas e não pontua.</p></div>
+      <p class="dica">Depois mande o link do app no grupo. Cada um toca no próprio nome e cria o PIN. Quem comanda o quiz e o administrador criam as perguntas e não pontuam.</p></div>
     <div class="card"><h3>Turma (${S.lista.length})</h3><ol class="lista">${S.lista.map(j=>`<li>
       <div class="t" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${avatar(j.id)}${esc(j.nome)} ${j.papel==="admin"?`<span class="selo am">admin</span>`:j.papel==="host"?`<span class="selo vm">comanda</span>`:""} ${j.tem_pin?`<span class="selo br">PIN criado</span>`:`<span class="selo cz">sem PIN</span>`}</div>
       <div class="acoes">
@@ -564,7 +564,7 @@ function cuidaPulos(){
   if(!S.eu||!(S.aba==="jogo"))return;
   const sit=situacao(),q=S.est&&S.est.pergunta,m=S.est&&S.est.minha;
   if(sit!==S.ultSit){
-    if(sit==="revelada"&&papel()!=="host"&&!(m&&m.pontos>0))pula(m?"Olha a cara de quem errou":"Prova do crime",600);
+    if(sit==="revelada"&&papel()==="jogador"&&!(m&&m.pontos>0))pula(m?"Olha a cara de quem errou":"Prova do crime",600);
     if(sit==="fim"){const rk=S.est.ranking||[],c=rk[0],u=rk.length>2?rk[rk.length-1]:null;
       if(c&&S.av&&S.av[c.id])pula("Campeão: "+c.nome,300,S.av[c.id]);else pula("Campeões da vergonha",300);
       pula(null,1600);if(u&&S.av&&S.av[u.id])pula("Lanterna: "+u.nome,2900,S.av[u.id]);else pula(null,2900);pula("Até 2027",4200)}
