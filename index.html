@@ -186,6 +186,12 @@ h3{font-size:19px;color:var(--ouro)}
 .fotos-adm{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin-top:14px}
 .fotos-adm .polaroid{position:relative;padding-bottom:6px}
 .fotos-adm button{margin-top:6px;width:100%}
+
+.av{flex:none;width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #000;background:#3a2e2e;color:var(--papel);display:inline-grid;place-items:center;font-family:var(--display);font-size:16px;overflow:hidden}
+.av.g{width:76px;height:76px;font-size:30px;border-width:3px;margin:0 auto 6px;display:grid}
+.av.gg{width:130px;height:130px;font-size:48px;border:4px solid var(--perigo);margin:10px auto;display:grid}
+.av.p{width:28px;height:28px;font-size:13px}
+.rank li.sou .av{border-color:#000}
 </style>
 </head>
 <body>
@@ -282,7 +288,7 @@ function abasDoPapel(){
 function topo(){
   const e=$("#eu"),n=$("#abas");
   if(!S.eu){e.innerHTML="";n.hidden=true;return}
-  e.innerHTML=`<span class="nm">${esc(S.eu.nome)}</span><button class="sair" id="sair">Sair</button>`;
+  e.innerHTML=`${S.av&&S.av[S.eu.id]?avatar(S.eu.id,"p"):""}<span class="nm">${esc(S.eu.nome)}</span><button class="sair" id="sair">Sair</button>`;
   $("#sair").onclick=()=>{S.fotos=[];lados();S.eu=null;grava("confra.eu",null);S.est=null;S.chave="";carregaLista().then(render);render()};
   const ab=abasDoPapel();
   if(!ab.length){n.hidden=true;S.aba="jogo";return}
@@ -313,7 +319,7 @@ function linhaRank(r){
   const d=r.pos_antes-r.pos;
   const dl=r.ultima>0?`<span class="dl sobe">+${r.ultima}</span>`:`<span class="dl"></span>`;
   const seta=d>0?`<span class="sobe">▲${d}</span>`:d<0?`<span class="desce">▼${-d}</span>`:"";
-  return `<li class="${S.eu&&r.id===S.eu.id?"sou":""}"><span class="pos">${r.pos}º</span><span class="nm">${esc(r.nome)} ${seta}</span>${dl}<span class="pt num">${r.pontos}</span></li>`;
+  return `<li class="${S.eu&&r.id===S.eu.id?"sou":""}"><span class="pos">${r.pos}º</span>${avatar(r.id)}<span class="nm">${esc(r.nome)} ${seta}</span>${dl}<span class="pt num">${r.pontos}</span></li>`;
 }
 
 /* ---------------- tela do jogo (jogador e telão) ---------------- */
@@ -374,10 +380,10 @@ function telaJogo(forca){
     app.innerHTML=`<div class="faixa">Placar depois de ${e.usadas} pergunta${e.usadas===1?"":"s"}</div><div class="card"><h1>Classificação</h1>${rankHtml(e.ranking)}</div>${filmeHtml()}<div class="rodape">Confra 2026 · que vença o menos pior</div>`;return}
   if(sit==="fim"){
     const r=e.ranking,[a,b,c]=r,ult=r.length>3?r[r.length-1]:null;
-    const deg=(x,cl,md)=>x?`<div class="degrau ${cl}"><div class="md">${md}</div><div class="nm">${esc(x.nome)}</div><div class="pt num">${x.pontos} pts</div></div>`:"<div></div>";
+    const deg=(x,cl,md)=>x?`<div class="degrau ${cl}"><div class="md">${md}</div>${avatar(x.id,"g")}<div class="nm">${esc(x.nome)}</div><div class="pt num">${x.pontos} pts</div></div>`:"<div></div>";
     app.innerHTML=`<div class="card"><h3>Fim de jogo</h3><h1>Campeão da confra</h1>
       <div class="podio">${deg(b,"d2","🥈")}${deg(a,"d1","🏆")}${deg(c,"d3","🥉")}</div></div>
-      ${ult?`<div class="card veredito ruim"><h3>Lanterna oficial</h3><div class="pts">${esc(ult.nome)}</div><p>Vai ouvir sobre isso o ano inteiro de 2027.</p></div>`:""}
+      ${ult?`<div class="card veredito ruim"><h3>Lanterna oficial</h3>${avatar(ult.id,"gg")}<div class="pts">${esc(ult.nome)}</div><p>Vai ouvir sobre isso o ano inteiro de 2027.</p></div>`:""}
       ${filmeHtml()}<div class="card"><h3>Classificação final</h3>${rankHtml(r)}</div><div class="rodape">Confra 2026 · que vença o menos pior</div>`;
   }
 }
@@ -510,15 +516,17 @@ function telaPessoas(){
       <div class="linha-btn" style="margin-top:14px"><button class="btn" id="p-add">Adicionar</button></div>
       <p class="dica">Depois mande o link do app no grupo. Cada um toca no próprio nome e cria o PIN. Quem comanda o quiz (o Pedro) cria as perguntas e não pontua.</p></div>
     <div class="card"><h3>Turma (${S.lista.length})</h3><ol class="lista">${S.lista.map(j=>`<li>
-      <div class="t">${esc(j.nome)} ${j.papel==="admin"?`<span class="selo am">admin</span>`:j.papel==="host"?`<span class="selo vm">comanda</span>`:""} ${j.tem_pin?`<span class="selo br">PIN criado</span>`:`<span class="selo cz">sem PIN</span>`}</div>
+      <div class="t" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${avatar(j.id)}${esc(j.nome)} ${j.papel==="admin"?`<span class="selo am">admin</span>`:j.papel==="host"?`<span class="selo vm">comanda</span>`:""} ${j.tem_pin?`<span class="selo br">PIN criado</span>`:`<span class="selo cz">sem PIN</span>`}</div>
       <div class="acoes">
         <select class="inp" style="width:auto;padding:6px 8px" data-papel="${j.id}" aria-label="Papel de ${esc(j.nome)}">${Object.entries(nomePapel).map(([k,t])=>`<option value="${k}" ${j.papel===k?"selected":""}>${t}</option>`).join("")}</select>
+        <label class="btn peq sec" for="av${j.id}">${S.av&&S.av[j.id]?"Trocar foto":"Pôr foto"}</label><input type="file" accept="image/*" id="av${j.id}" data-av="${j.id}" hidden>
         ${j.tem_pin?`<button class="btn peq sec" id="rp${j.id}">Zerar PIN</button>`:""}
         ${j.id!==S.eu.id?`<button class="btn peq perigo" id="del${j.id}">Apagar</button>`:""}
       </div></li>`).join("")}</ol></div>`;
   const faz=async(body,msg)=>{try{await rpc("confra_pessoa",{...eu(),...body});if(msg)toast(msg);await carregaLista();telaPessoas()}catch(e){toast(e.message);await carregaLista();telaPessoas()}};
   const add=()=>{const n=$("#p-nome").value.trim();if(!n)return toast("Escreva o nome.");faz({p_acao:"criar",p_nome:n,p_papel:$("#p-papel").value},n+" entrou na lista.")};
   $("#p-add").onclick=add;$("#p-nome").onkeydown=e=>{if(e.key==="Enter")add()};
+  app.querySelectorAll("[data-av]").forEach(i=>i.onchange=async()=>{const f=i.files[0];if(!f)return;try{await rpc("confra_avatar_set",{...eu(),p_alvo:+i.dataset.av,p_img:await comprimeQuadrado(f)});await carregaFotos();toast("Foto trocada.");telaPessoas()}catch(e){toast(e.message)}});
   app.querySelectorAll("[data-papel]").forEach(s=>s.onchange=()=>faz({p_acao:"papel",p_alvo:+s.dataset.papel,p_papel:s.value},"Papel trocado."));
   S.lista.forEach(j=>{
     confirmaBtn("#rp"+j.id,()=>faz({p_acao:"reset_pin",p_alvo:j.id},"PIN de "+j.nome+" zerado. Ele cria outro no próximo acesso."));
@@ -531,7 +539,8 @@ function telaPessoas(){
 const LEGENDAS=["Prova do crime","Olha a cara de quem errou","Confra 2026","Esse aí não sabia","Arquivo confidencial","Lembra disso?","Foto de perfil do ano","O verdadeiro campeão","Saudades do cabelo","Sem contexto"];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function embaralha(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-async function carregaFotos(){if(!S.eu)return;try{S.fotos=await rpc("confra_fotos_lista",eu())}catch(e){S.fotos=S.fotos||[]}lados();S.chave="";telaAtual()}
+async function carregaFotos(){if(!S.eu)return;try{S.fotos=await rpc("confra_fotos_lista",eu())}catch(e){S.fotos=S.fotos||[]}try{S.av=await rpc("confra_avatares",eu())||{}}catch(e){S.av=S.av||{}}topo();lados();S.chave="";telaAtual()}
+function avatar(id,cls){const j=(S.lista||[]).find(x=>x.id===id);const r=S.est&&S.est.ranking&&S.est.ranking.find(x=>x.id===id);const nome=(j&&j.nome)||(r&&r.nome)||(S.eu&&S.eu.id===id?S.eu.nome:"?");const a=S.av&&S.av[id];return a?`<img class="av ${cls||""}" src="${a}" alt="">`:`<span class="av ${cls||""}">${esc(nome.trim().charAt(0).toUpperCase())}</span>`}
 function polaroid(f){return `<div class="polaroid"><img src="${f.img}" alt="" loading="lazy"></div>`}
 function filmeHtml(){if(!S.fotos||!S.fotos.length)return "";const l=embaralha(S.fotos);const imgs=[...l,...l].map(f=>`<img src="${f.img}" alt="">`).join("");return `<div class="filme" aria-hidden="true"><div class="trilho">${imgs}</div></div>`}
 function muralHtml(n){if(!S.fotos||!S.fotos.length)return "";return `<div class="mural" aria-hidden="true">${embaralha(S.fotos).slice(0,n).map(polaroid).join("")}</div>`}
@@ -540,10 +549,10 @@ function lados(){
   if(!S.eu||!S.fotos||!S.fotos.length){e.innerHTML=d.innerHTML="";return}
   const l=embaralha(S.fotos);e.innerHTML=l.slice(0,3).map(polaroid).join("");d.innerHTML=l.slice(3,6).map(polaroid).join("");
 }
-function pula(leg,atraso){
-  if(!S.fotos||!S.fotos.length)return;
+function pula(leg,atraso,img){
+  if(!img&&(!S.fotos||!S.fotos.length))return;
   setTimeout(()=>{
-    const f=rnd(S.fotos),el=document.createElement("div");
+    const f=img?{img}:rnd(S.fotos),el=document.createElement("div");
     el.className="pula";el.style.left=(28+Math.random()*44)+"%";el.style.top=(32+Math.random()*30)+"%";
     el.style.setProperty("--r",(Math.random()*24-12).toFixed(1)+"deg");
     el.innerHTML=`<div class="polaroid"><img src="${f.img}" alt=""><div class="leg">${esc(leg||rnd(LEGENDAS))}</div></div>`;
@@ -556,7 +565,10 @@ function cuidaPulos(){
   const sit=situacao(),q=S.est&&S.est.pergunta,m=S.est&&S.est.minha;
   if(sit!==S.ultSit){
     if(sit==="revelada"&&papel()!=="host"&&!(m&&m.pontos>0))pula(m?"Olha a cara de quem errou":"Prova do crime",600);
-    if(sit==="fim"){pula("Campeões da vergonha",300);pula(null,1500);pula(null,2700);pula("Até 2027",3900)}
+    if(sit==="fim"){const rk=S.est.ranking||[],c=rk[0],u=rk.length>2?rk[rk.length-1]:null;
+      if(c&&S.av&&S.av[c.id])pula("Campeão: "+c.nome,300,S.av[c.id]);else pula("Campeões da vergonha",300);
+      pula(null,1600);if(u&&S.av&&S.av[u.id])pula("Lanterna: "+u.nome,2900,S.av[u.id]);else pula(null,2900);pula("Até 2027",4200)}
+    if(sit==="revelada"&&S.est.ranking&&S.est.ranking[0]&&S.est.ranking[0].pontos>0&&S.av&&S.av[S.est.ranking[0].id]&&Math.random()<.35)pula("Quem manda: "+S.est.ranking[0].nome,2600,S.av[S.est.ranking[0].id]);
     S.ultSit=sit;
   }
   if(["lobby","placar","revelada","fim"].includes(sit)&&Date.now()>S.proxPulo){pula();S.proxPulo=Date.now()+14000+Math.random()*16000}
@@ -580,6 +592,12 @@ function telaFotos(){
   };
   (S.fotos||[]).forEach(f=>confirmaBtn("#fx"+f.id,async()=>{try{await rpc("confra_foto_apagar",{...eu(),p_fid:f.id});await carregaFotos();telaFotos()}catch(e){toast(e.message)}}));
 }
+function comprimeQuadrado(arq){return new Promise((ok,erro)=>{
+  const u=URL.createObjectURL(arq),im=new Image();
+  im.onload=()=>{const l=Math.min(im.width,im.height),c=document.createElement("canvas");c.width=c.height=256;
+    c.getContext("2d").drawImage(im,(im.width-l)/2,Math.max(0,(im.height-l)*0.3),l,l,0,0,256,256);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.78))};
+  im.onerror=()=>erro(new Error("Não consegui abrir essa imagem"));im.src=u;
+})}
 function comprime(arq){return new Promise((ok,erro)=>{
   const u=URL.createObjectURL(arq),im=new Image();
   im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement("canvas");
